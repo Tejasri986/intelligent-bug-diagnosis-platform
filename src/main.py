@@ -1,10 +1,16 @@
-
 from fastapi import FastAPI, Form, File, UploadFile, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from datetime import datetime, timezone
-from src.agents import run_triage, analyze_logs
+from src.agents import (
+    run_triage,
+    analyze_logs,
+    detect_duplicates,
+    analyze_root_cause,
+    recommend_fix
+)
+from src.services.historical_retriever import search_similar_chunks
 import json
 import uuid
 
@@ -38,6 +44,15 @@ MAX_FILE_SIZE = 1 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".txt", ".log", ".json"}
 
 
+# Load the embedding model and vector database once at startup
+@app.on_event("startup")
+def warm_up_retrieval():
+    try:
+        search_similar_chunks("warm up", n_results=1)
+    except Exception:
+        pass
+
+
 # Dashboard route
 @app.get("/")
 def home():
@@ -58,20 +73,65 @@ def run_bug_analysis(
         "report_id": report_id,
         "triage": None,
         "log_analysis": None,
+        "duplicates": None,
+        "root_cause": None,
+        "remediation": None,
         "errors": []
     }
 
+    # 1. Triage Agent
     try:
         triage_result = run_triage(report_id, combined_text)
         result["triage"] = triage_result.model_dump()
     except Exception:
         result["errors"].append("Triage Agent failed during analysis.")
 
+    # 2. Log Analysis Agent
     try:
         log_result = analyze_logs(file_content)
         result["log_analysis"] = log_result.model_dump()
     except Exception:
         result["errors"].append("Log Analysis Agent failed during analysis.")
+
+    # Short text used for semantic search (title, description, error message)
+    log_data = result["log_analysis"] or {}
+    retrieval_text = f"{title}\n{description}"
+    if log_data.get("error_message"):
+        retrieval_text += f"\n{log_data['error_message']}"
+
+    # 3. Duplicate Detection Agent
+    try:
+        duplicate_result = detect_duplicates(report_id, retrieval_text)
+        result["duplicates"] = duplicate_result.model_dump()
+    except Exception:
+        result["errors"].append(
+            "Duplicate Detection Agent failed during analysis."
+        )
+
+    # 4. Root Cause Agent
+    try:
+        root_cause_result = analyze_root_cause(
+            report_id,
+            retrieval_text,
+            triage=result["triage"],
+            log_analysis=result["log_analysis"]
+        )
+        result["root_cause"] = root_cause_result.model_dump()
+    except Exception:
+        result["errors"].append("Root Cause Agent failed during analysis.")
+
+    # 5. Remediation Agent
+    try:
+        remediation_result = recommend_fix(
+            report_id,
+            triage=result["triage"],
+            log_analysis=result["log_analysis"],
+            root_cause=result["root_cause"],
+            duplicates=result["duplicates"]
+        )
+        result["remediation"] = remediation_result.model_dump()
+    except Exception:
+        result["errors"].append("Remediation Agent failed during analysis.")
 
     return result
 
@@ -146,7 +206,7 @@ async def submit_bug_report(
         "submitted_at": datetime.now(timezone.utc).isoformat()
     }
 
-    # Run Triage and Log Analysis agents
+    # Run all diagnosis agents
     analysis_result = run_bug_analysis(
         report_id,
         title,

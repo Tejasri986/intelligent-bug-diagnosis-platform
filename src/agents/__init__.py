@@ -1,14 +1,18 @@
-from .triage_agent import (
-    TriageResult,
-    run_triage,
-    classify_severity,
-    classify_priority,
-    identify_component,
-    calculate_confidence,
-    generate_reasoning
-)
+from .triage_agent import run_triage, TriageResult
+from .log_analysis_agent import analyze_logs, LogAnalysisResult
+from .duplicate_detection_agent import detect_duplicates, DuplicateDetectionResult
+from .root_cause_agent import analyze_root_cause, RootCauseResult
+from .remediation_agent import recommend_fix, RemediationResult
 
-from .log_analysis_agent import (
-    LogAnalysisResult,
-    analyze_logs
-)
+__all__ = [
+    "run_triage",
+    "TriageResult",
+    "analyze_logs",
+    "LogAnalysisResult",
+    "detect_duplicates",
+    "DuplicateDetectionResult",
+    "analyze_root_cause",
+    "RootCauseResult",
+    "recommend_fix",
+    "RemediationResult",
+]

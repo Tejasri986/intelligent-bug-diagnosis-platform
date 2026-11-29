@@ -1,0 +1,132 @@
+{
+    "Null or missing value": {
+        "fix_steps": [
+            "Add a null/None check before using the value at {location}.",
+            "Trace where the value is created and make sure every code path assigns it before use.",
+            "Return a clear error or safe default instead of letting {exception} propagate."
+        ],
+        "best_practices": [
+            "Validate inputs at function boundaries and fail fast with a clear message.",
+            "Use Optional types or default values instead of passing raw null/None.",
+            "Add unit tests for empty, null and missing inputs."
+        ]
+    },
+    "Invalid index or key": {
+        "fix_steps": [
+            "Check the collection length or key existence before access at {location}.",
+            "Use safe access such as dict.get() or a bounds check instead of direct indexing.",
+            "Find out why the collection is shorter or empty than expected."
+        ],
+        "best_practices": [
+            "Never assume collection size; validate it before indexing.",
+            "Prefer iteration over manual index arithmetic.",
+            "Add boundary tests for empty, one-item and maximum-size collections."
+        ]
+    },
+    "Network or service connectivity": {
+        "fix_steps": [
+            "Verify the dependent service or host is running and reachable from the application server.",
+            "Set explicit connect and read timeouts on the failing call at {location}.",
+            "Add retries with exponential backoff and a clear error message when the service stays down."
+        ],
+        "best_practices": [
+            "Use timeouts, retries and circuit breakers for every remote call.",
+            "Log the target host, port and elapsed time for connection failures.",
+            "Add health checks and monitoring for critical dependencies."
+        ]
+    },
+    "Database failure": {
+        "fix_steps": [
+            "Confirm the database server is running and the connection string and credentials are correct.",
+            "Check the failing query near {location} for syntax errors, missing tables or invalid parameters.",
+            "Review connection pool size and close connections properly to avoid exhaustion."
+        ],
+        "best_practices": [
+            "Use parameterized queries and a managed connection pool.",
+            "Wrap database calls with error handling and transaction rollback.",
+            "Monitor slow queries and connection counts."
+        ]
+    },
+    "Memory exhaustion": {
+        "fix_steps": [
+            "Profile memory usage to find objects that keep growing near {location}.",
+            "Process large data in batches or streams instead of loading everything at once.",
+            "Release references and close resources such as files and connections."
+        ],
+        "best_practices": [
+            "Set memory limits and alerts in production.",
+            "Use streaming or pagination for large datasets.",
+            "Run load tests to catch leaks before release."
+        ]
+    },
+    "File handling or permissions": {
+        "fix_steps": [
+            "Verify the file or directory path exists and is built correctly at {location}.",
+            "Check that the application user has read/write permission on the path.",
+            "Handle missing files and permission errors with clear messages and a fallback location."
+        ],
+        "best_practices": [
+            "Build paths with path utilities instead of string concatenation.",
+            "Check existence and permissions before file operations.",
+            "Remember the last used directory so dialogs open in a sensible default location."
+        ]
+    },
+    "Authentication or authorization": {
+        "fix_steps": [
+            "Check that the token or credential is valid and not expired when the request is made.",
+            "Verify role and permission rules for the failing action near {location}.",
+            "Return a clear 401/403 response and refresh or re-request credentials when they expire."
+        ],
+        "best_practices": [
+            "Store secrets in environment variables, never in source code.",
+            "Use short-lived tokens with a refresh flow.",
+            "Log authentication failures without recording passwords or tokens."
+        ]
+    },
+    "Missing dependency": {
+        "fix_steps": [
+            "Install the missing package or library and pin the correct version in the requirements file.",
+            "Confirm the runtime environment matches the development environment (language and library versions).",
+            "Check the import or class name used at {location} for typos or renamed modules."
+        ],
+        "best_practices": [
+            "Pin dependency versions and use a virtual environment.",
+            "Run the build in a clean environment in CI to catch missing packages.",
+            "Document setup steps in the README."
+        ]
+    },
+    "User interface logic": {
+        "fix_steps": [
+            "Reproduce the problem in the affected screen and check the event handler or layout code near {location}.",
+            "Inspect the element styles (CSS) and make sure the component renders at all screen sizes.",
+            "Add a visible error or loading state instead of leaving the screen blank."
+        ],
+        "best_practices": [
+            "Keep UI logic separate from business logic.",
+            "Test on multiple browsers and screen sizes.",
+            "Add UI tests for the key user flows."
+        ]
+    },
+    "Related to historical defect": {
+        "fix_steps": [
+            "Read the linked historical bugs and compare their symptoms with this report.",
+            "Apply the same fix approach used for the closest resolved bug, adapted to {location}.",
+            "Collect a log or stack trace to confirm the cause before changing code."
+        ],
+        "best_practices": [
+            "Search past defects before starting a new investigation.",
+            "Record the root cause and fix in each resolved bug for future reference."
+        ]
+    },
+    "Undetermined": {
+        "fix_steps": [
+            "Reproduce the problem and capture a full log or stack trace.",
+            "Add detailed logging around {location} to narrow down the failure.",
+            "Re-submit the report with the log file attached for a more precise diagnosis."
+        ],
+        "best_practices": [
+            "Include steps to reproduce, expected result and actual result in every bug report.",
+            "Attach logs and environment details (version, OS) to each report."
+        ]
+    }
+}

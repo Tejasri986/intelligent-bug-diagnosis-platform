@@ -12,6 +12,25 @@ const copyTraceBtn = document.getElementById("copyTraceBtn");
 
 let reportCount = 0;
 
+// Load the stylesheet for the Structured Findings Display
+(function loadFindingsStyles() {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "/static/findings.css";
+    document.head.appendChild(link);
+})();
+
+// Container for the Structured Findings Display (placed under the agent cards)
+const findingsResults = document.createElement("section");
+findingsResults.id = "findingsResults";
+findingsResults.className = "findings";
+findingsResults.style.display = "none";
+if (analysisResults) {
+    analysisResults.insertAdjacentElement("afterend", findingsResults);
+} else {
+    document.body.appendChild(findingsResults);
+}
+
 // Active sidebar link handling
 document.querySelectorAll(".nav-link").forEach(link => {
     link.addEventListener("click", () => {
@@ -158,6 +177,214 @@ function displayCodePath(logs) {
     }
 }
 
+/* ---------- Structured Findings Display (Milestone 3) ---------- */
+
+// Safe element builder: all text is inserted with textContent (no HTML injection)
+function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+}
+
+function clampPercent(value) {
+    const score = Number(value);
+    if (!Number.isFinite(score)) return 0;
+    return Math.max(0, Math.min(100, score));
+}
+
+function meter(label, value) {
+    const percent = clampPercent(value);
+    const row = el("div", "fd-meter");
+    row.appendChild(el("span", "fd-meter-label", label));
+
+    const bar = el("div", "fd-bar");
+    const fill = document.createElement("span");
+    fill.style.width = `${percent}%`;
+    bar.appendChild(fill);
+    row.appendChild(bar);
+
+    row.appendChild(el("span", "fd-meter-value", `${percent.toFixed(1)}%`));
+    return row;
+}
+
+function bulletList(items, className) {
+    const list = document.createElement(className === "fd-steps" ? "ol" : "ul");
+    list.className = className || "fd-list";
+    items.forEach(item => list.appendChild(el("li", null, displayValue(item))));
+    return list;
+}
+
+function failureLocation(logs) {
+    const file = getField(logs, ["failure_file"]);
+    if (!file) return null;
+
+    let text = String(file);
+    const line = getField(logs, ["failure_line"]);
+    const method = getField(logs, ["failure_method"]);
+    if (line) text += `:${line}`;
+    if (method) text += ` (${method})`;
+    return text;
+}
+
+function buildFindingsHeader(analysis, reportId) {
+    const triage = analysis.triage || {};
+    const logs = analysis.log_analysis || {};
+
+    const head = el("div", "findings-head");
+
+    const titleBlock = el("div");
+    titleBlock.appendChild(el("h2", null, "Diagnosis findings"));
+    titleBlock.appendChild(el("p", "findings-sub", `Report ${displayValue(reportId)}`));
+    head.appendChild(titleBlock);
+
+    const facts = el("div", "findings-facts");
+
+    const severity = getField(triage, ["severity"]);
+    if (severity) {
+        const level = String(severity).toLowerCase();
+        facts.appendChild(el("span", `fd-chip fd-sev-${level}`, `Severity: ${severity}`));
+    }
+
+    const priority = getField(triage, ["priority"]);
+    if (priority) facts.appendChild(el("span", "fd-chip", `Priority: ${priority}`));
+
+    const component = getField(triage, ["affected_component"]);
+    if (component) facts.appendChild(el("span", "fd-chip", `Component: ${component}`));
+
+    const exception = getField(logs, ["exception_type"]);
+    if (exception) facts.appendChild(el("span", "fd-chip", `Exception: ${exception}`));
+
+    const location = failureLocation(logs);
+    if (location) facts.appendChild(el("span", "fd-chip", `Failure: ${location}`));
+
+    head.appendChild(facts);
+    return head;
+}
+
+function buildRootCauseCard(rootCause) {
+    const card = el("article", "fd-card");
+    card.appendChild(el("h3", null, "Root cause hypothesis"));
+
+    if (!rootCause) {
+        card.appendChild(el("p", "fd-empty", "The Root Cause Agent did not return a result."));
+        return card;
+    }
+
+    card.appendChild(el("span", "fd-category", displayValue(rootCause.category)));
+    card.appendChild(el("p", null, displayValue(rootCause.hypothesis)));
+    card.appendChild(meter("Confidence", rootCause.confidence_score));
+
+    const evidence = Array.isArray(rootCause.supporting_evidence) ? rootCause.supporting_evidence : [];
+    card.appendChild(el("h4", null, "Supporting evidence"));
+    if (evidence.length) {
+        card.appendChild(bulletList(evidence));
+    } else {
+        card.appendChild(el("p", "fd-empty", "No supporting evidence found."));
+    }
+
+    if (rootCause.reasoning) {
+        card.appendChild(el("p", "fd-muted", rootCause.reasoning));
+    }
+    return card;
+}
+
+function buildDuplicatesCard(duplicates) {
+    const card = el("article", "fd-card");
+    card.appendChild(el("h3", null, "Duplicate and similar issues"));
+
+    if (!duplicates) {
+        card.appendChild(el("p", "fd-empty", "The Duplicate Detection Agent did not return a result."));
+        return card;
+    }
+
+    const matches = Array.isArray(duplicates.matches) ? duplicates.matches : [];
+
+    if (!matches.length) {
+        card.appendChild(el("p", "fd-empty", "No similar historical issues found."));
+        return card;
+    }
+
+    const banner = duplicates.is_potential_duplicate
+        ? el("div", "fd-banner fd-banner-dup", "Likely duplicate of a past issue")
+        : el("div", "fd-banner fd-banner-info", "No exact duplicate. Closest resolved issues are shown.");
+    card.appendChild(banner);
+
+    matches.forEach(match => {
+        const item = el("div", "fd-match");
+        item.appendChild(el("p", "fd-match-title", `#${displayValue(match.bug_id)}  ${displayValue(match.title)}`));
+
+        const tags = el("div", "fd-tags");
+        if (match.component) tags.appendChild(el("span", "fd-tag", match.component));
+        if (match.status) tags.appendChild(el("span", "fd-tag", match.status));
+        if (match.resolution) {
+            const fixed = String(match.resolution).toUpperCase() === "FIXED";
+            tags.appendChild(el("span", fixed ? "fd-tag fd-tag-fixed" : "fd-tag", match.resolution));
+        }
+        item.appendChild(tags);
+
+        item.appendChild(meter("Similarity", match.similarity_score));
+        item.appendChild(el("p", "fd-muted", displayValue(match.resolution_summary)));
+        card.appendChild(item);
+    });
+
+    return card;
+}
+
+function buildRemediationCard(remediation) {
+    const card = el("article", "fd-card fd-wide");
+    card.appendChild(el("h3", null, "Recommended fix"));
+
+    if (!remediation) {
+        card.appendChild(el("p", "fd-empty", "The Remediation Agent did not return a result."));
+        return card;
+    }
+
+    card.appendChild(el("p", null, displayValue(remediation.summary)));
+    card.appendChild(meter("Confidence", remediation.confidence_score));
+
+    const steps = Array.isArray(remediation.recommended_steps) ? remediation.recommended_steps : [];
+    card.appendChild(el("h4", null, "Steps to fix"));
+    if (steps.length) {
+        card.appendChild(bulletList(steps, "fd-steps"));
+    } else {
+        card.appendChild(el("p", "fd-empty", "No fix steps available."));
+    }
+
+    const practices = Array.isArray(remediation.best_practices) ? remediation.best_practices : [];
+    if (practices.length) {
+        card.appendChild(el("h4", null, "Best practices"));
+        card.appendChild(bulletList(practices));
+    }
+
+    const references = Array.isArray(remediation.historical_references) ? remediation.historical_references : [];
+    if (references.length) {
+        card.appendChild(el("h4", null, "Based on historical resolutions"));
+        card.appendChild(bulletList(references));
+    }
+
+    if (remediation.reasoning) {
+        card.appendChild(el("p", "fd-muted", remediation.reasoning));
+    }
+    return card;
+}
+
+function displayFindings(analysis, reportId) {
+    findingsResults.innerHTML = "";
+
+    findingsResults.appendChild(buildFindingsHeader(analysis, reportId));
+
+    const grid = el("div", "findings-grid");
+    grid.appendChild(buildRootCauseCard(analysis.root_cause));
+    grid.appendChild(buildDuplicatesCard(analysis.duplicates));
+    grid.appendChild(buildRemediationCard(analysis.remediation));
+    findingsResults.appendChild(grid);
+
+    findingsResults.style.display = "block";
+}
+
+/* ---------- End of Structured Findings Display ---------- */
+
 function displayAnalysis(analysis, reportId) {
     if (!analysis || typeof analysis !== "object") {
         throw new Error("The server did not return valid analysis data.");
@@ -200,7 +427,17 @@ function displayAnalysis(analysis, reportId) {
     updateAgentStatus(".triage-card .completed", triageAvailable);
     updateAgentStatus(".log-card .completed", logsAvailable);
 
+    // Milestone 3: root cause, duplicates and recommended fix
+    displayFindings(analysis, resolvedReportId);
+
     const hasErrors = Array.isArray(analysis.errors) && analysis.errors.length > 0;
+    const allAgentsAvailable =
+        triageAvailable &&
+        logsAvailable &&
+        Boolean(analysis.duplicates) &&
+        Boolean(analysis.root_cause) &&
+        Boolean(analysis.remediation);
+
     const status = document.getElementById("resultsStatus");
     status.innerHTML = "";
 
@@ -208,7 +445,7 @@ function displayAnalysis(analysis, reportId) {
     dot.className = "system-dot";
 
     const statusText = document.createElement("span");
-    statusText.textContent = (triageAvailable && logsAvailable && !hasErrors)
+    statusText.textContent = (allAgentsAvailable && !hasErrors)
         ? "Analysis complete"
         : "Partial analysis";
 
@@ -257,8 +494,9 @@ bugForm.addEventListener("submit", async function(event) {
     submitButton.disabled = true;
     submitButton.textContent = "Analyzing...";
     formMessage.style.color = "#5b4ee6";
-    formMessage.textContent = "Running Triage and Log Analysis agents...";
+    formMessage.textContent = "Running Triage, Log Analysis, Duplicate Detection, Root Cause and Remediation agents...";
     analysisResults.style.display = "none";
+    findingsResults.style.display = "none";
 
     try {
         const response = await fetch("/submit", {
