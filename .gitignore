@@ -24,3 +24,5 @@ sample_bug.txt
 Thumbs.db
 # Locally submitted bug reports
 datasets/submissions/
+datasets/submissions_backup/
+datasets/submissions_removed/

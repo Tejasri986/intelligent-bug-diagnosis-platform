@@ -10,6 +10,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="/static/analytics.css">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -113,7 +114,7 @@
                     <span class="stat-icon purple">▤</span>
                 </div>
                 <h2 id="totalReports">0</h2>
-                <p>Reports diagnosed this session</p>
+                <p>Bug reports analysed</p>
             </div>
 
             <div class="stat-card">
@@ -121,7 +122,7 @@
                     <span>Active agents</span>
                     <span class="stat-icon blue">◈</span>
                 </div>
-                <h2>02 <small>/ 05</small></h2>
+                <h2>05 <small>/ 05</small></h2>
                 <p>Production agents online</p>
             </div>
 
@@ -130,76 +131,104 @@
                     <span>Diagnosis modules</span>
                     <span class="stat-icon green">⌕</span>
                 </div>
-                <h2>02</h2>
-                <p>Automated triage &amp; log extraction</p>
+                <h2>06</h2>
+                <p>Triage, diagnosis &amp; pattern analytics</p>
             </div>
         </section>
 
-        <!-- AGENTS -->
-        <section class="content-section" id="agents-section">
-            <div class="section-heading">
-                <div>
-                    <span class="eyebrow">MULTI-AGENT INTELLIGENCE</span>
-                    <h2>AI Agent Workspace</h2>
-                    <p>Specialized autonomous agents working in sequence to diagnose failures.</p>
-                </div>
-                <span class="section-tag">5 AGENTS ARCHITECTED</span>
+
+<!-- AGENTS -->
+<section class="content-section" id="agents-section">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">MULTI-AGENT INTELLIGENCE</span>
+            <h2>AI Agent Workspace</h2>
+            <p>Click any agent to explore its individual diagnosis results.</p>
+        </div>
+        <span class="section-tag">5 AGENTS ACTIVE</span>
+    </div>
+
+    <div class="agent-grid">
+
+        <div class="agent-card active-agent agent-card-clickable"
+             data-agent="triage" role="button" tabindex="0">
+            <div class="agent-card-top">
+                <div class="agent-icon purple">◈</div>
+                <span class="agent-status active">● Active</span>
             </div>
+            <span class="agent-number">AGENT 01</span>
+            <h3>Triage Agent</h3>
+            <p>Classifies severity, priority and affected components.</p>
+        </div>
 
-            <div class="agent-grid">
-                <div class="agent-card active-agent">
-                    <div class="agent-card-top">
-                        <div class="agent-icon purple">◈</div>
-                        <span class="agent-status active">● Active</span>
-                    </div>
-                    <span class="agent-number">AGENT 01</span>
-                    <h3>Triage Agent</h3>
-                    <p>Classifies severity, execution priority, and impacted system components.</p>
-                </div>
-
-                <div class="agent-card active-agent">
-                    <div class="agent-card-top">
-                        <div class="agent-icon blue">⌕</div>
-                        <span class="agent-status active">● Active</span>
-                    </div>
-                    <span class="agent-number">AGENT 02</span>
-                    <h3>Log Analysis</h3>
-                    <p>Extracts exception types, failure files, line numbers, and stack traces.</p>
-                </div>
-
-                <div class="agent-card">
-                    <div class="agent-card-top">
-                        <div class="agent-icon orange">⧉</div>
-                        <span class="agent-status planned">○ Planned</span>
-                    </div>
-                    <span class="agent-number">AGENT 03</span>
-                    <h3>Duplicate Detection</h3>
-                    <p>Matches incoming issues against historical incident embeddings.</p>
-                </div>
-
-                <div class="agent-card">
-                    <div class="agent-card-top">
-                        <div class="agent-icon green">⌘</div>
-                        <span class="agent-status planned">○ Planned</span>
-                    </div>
-                    <span class="agent-number">AGENT 04</span>
-                    <h3>Root Cause Analysis</h3>
-                    <p>Correlates service dependencies to isolate underlying systemic faults.</p>
-                </div>
-
-                <div class="agent-card">
-                    <div class="agent-card-top">
-                        <div class="agent-icon pink">✧</div>
-                        <span class="agent-status planned">○ Planned</span>
-                    </div>
-                    <span class="agent-number">AGENT 05</span>
-                    <h3>Remediation Agent</h3>
-                    <p>Synthesizes targeted code patches and verification test cases.</p>
-                </div>
+        <div class="agent-card active-agent agent-card-clickable"
+             data-agent="log_analysis" role="button" tabindex="0">
+            <div class="agent-card-top">
+                <div class="agent-icon blue">⌕</div>
+                <span class="agent-status active">● Active</span>
             </div>
-        </section>
+            <span class="agent-number">AGENT 02</span>
+            <h3>Log Analysis</h3>
+            <p>Extracts exceptions, error messages and stack traces.</p>
+        </div>
 
-        <!-- SUBMISSION -->
+        <div class="agent-card active-agent agent-card-clickable"
+             data-agent="duplicates" role="button" tabindex="0">
+            <div class="agent-card-top">
+                <div class="agent-icon orange">⧉</div>
+                <span class="agent-status active">● Active</span>
+            </div>
+            <span class="agent-number">AGENT 03</span>
+            <h3>Duplicate Detection</h3>
+            <p>Finds similar bugs from historical reports.</p>
+        </div>
+
+        <div class="agent-card active-agent agent-card-clickable"
+             data-agent="root_cause" role="button" tabindex="0">
+            <div class="agent-card-top">
+                <div class="agent-icon green">⌘</div>
+                <span class="agent-status active">● Active</span>
+            </div>
+            <span class="agent-number">AGENT 04</span>
+            <h3>Root Cause Analysis</h3>
+            <p>Identifies possible underlying causes of failures.</p>
+        </div>
+
+        <div class="agent-card active-agent agent-card-clickable"
+             data-agent="remediation" role="button" tabindex="0">
+            <div class="agent-card-top">
+                <div class="agent-icon pink">✧</div>
+                <span class="agent-status active">● Active</span>
+            </div>
+            <span class="agent-number">AGENT 05</span>
+            <h3>Remediation Agent</h3>
+            <p>Provides recommended fixes and resolution steps.</p>
+        </div>
+
+    </div>
+
+    <!-- Individual Agent Results -->
+    <section id="agentDetailPanel"
+             class="agent-detail-panel"
+             aria-live="polite"
+             hidden>
+
+        <div class="agent-detail-heading">
+            <div>
+                <span class="eyebrow">AGENT DIAGNOSIS OUTPUT</span>
+                <h3 id="agentDetailTitle">Agent Results</h3>
+            </div>
+            <span id="agentDetailStatus">Waiting for analysis</span>
+        </div>
+
+        <div id="agentDetailBody">
+            Submit a bug report and click an agent to view its results.
+        </div>
+
+    </section>
+</section>
+<!-- END AGENTS -->
+
         <section class="content-section" id="submit-section">
             <div class="section-heading">
                 <div>
@@ -496,6 +525,7 @@
 
         <!-- INTELLIGENCE -->
         <section class="content-section" id="intelligence-section">
+                    <section class="content-section" id="intelligence-section">
             <div class="intelligence-banner">
                 <div>
                     <span class="eyebrow">BUILT FOR ENGINEERING TEAMS</span>
@@ -507,8 +537,9 @@
                 </div>
                 <div class="banner-symbol">✳</div>
             </div>
-        </section>
 
+            <div id="patternAnalytics"></div>
+        </section>
         <footer>
             <span><strong>BugSense AI</strong></span>
             <span>Intelligent Bug Diagnosis Platform · 2026</span>
@@ -516,6 +547,9 @@
 
     </main>
 </div>
-
+<script src="/static/analytics.js"></script>
+<script src="/static/resolve.js"></script>
+<script src="/static/agents-view.js"></script>
+</body>
 </body>
 </html>

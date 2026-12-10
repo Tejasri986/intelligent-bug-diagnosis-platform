@@ -1,3 +1,7 @@
+from fastapi import HTTPException
+from pydantic import BaseModel
+from src.services.kb_growth import add_resolved_bug, get_kb_stats
+from src.services.pattern_analytics import analyze_patterns
 from fastapi import FastAPI, Form, File, UploadFile, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -134,6 +138,28 @@ def run_bug_analysis(
         result["errors"].append("Remediation Agent failed during analysis.")
 
     return result
+
+@app.get("/analytics")
+def get_analytics():
+    return analyze_patterns()
+class ResolveRequest(BaseModel):
+    report_id: str
+    confirmed_fix: str
+
+
+@app.post("/resolve")
+def resolve_bug(request: ResolveRequest):
+    try:
+        return add_resolved_bug(request.report_id, request.confirmed_fix)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/kb-stats")
+def kb_stats():
+    return get_kb_stats()
 
 
 # Bug report submission API

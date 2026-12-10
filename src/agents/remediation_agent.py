@@ -46,12 +46,24 @@ def _build_location(log_analysis: dict) -> str:
     return location
 
 
-def _history_guidance(match: dict) -> tuple[str, str]:
-    """Return (step, reference) for one historical match."""
+def _history_guidance(match: dict) -> tuple[str, str, bool]:
+    """Return (step, reference, is_confirmed) for one historical match."""
     bug_id = match.get("bug_id", "unknown")
     title = match.get("title", "")
     resolution = (match.get("resolution") or "").upper()
     similarity = match.get("similarity_score", 0)
+    confirmed_fix = (match.get("confirmed_fix") or "").strip()
+
+    if confirmed_fix:
+        reference = (
+            f"Confirmed fix from resolved bug #{bug_id} "
+            f"({similarity}% similar): {title}"
+        )
+        step = (
+            f"Apply the team-confirmed fix from resolved bug #{bug_id} "
+            f"(\"{title}\"): {confirmed_fix}"
+        )
+        return step, reference, True
 
     reference = (
         f"Bug #{bug_id} ({resolution or match.get('status', 'UNKNOWN')}, "
@@ -76,7 +88,7 @@ def _history_guidance(match: dict) -> tuple[str, str]:
     else:
         step = ""
 
-    return step, reference
+    return step, reference, False
 
 
 def recommend_fix(
@@ -107,14 +119,22 @@ def recommend_fix(
     # Ground the fix in the closest historical resolutions
     references = []
     matches = duplicates.get("matches") or []
+    confirmed_steps = []
     history_steps = []
     for match in matches[:3]:
-        step, reference = _history_guidance(match)
+        step, reference, is_confirmed = _history_guidance(match)
         references.append(reference)
-        if step:
+        if step and is_confirmed:
+            confirmed_steps.append(step)
+        elif step:
             history_steps.append(step)
 
-    if history_steps:
+    # Team-confirmed fixes go first; other history goes after the first guideline step
+    if confirmed_steps:
+        steps.insert(0, confirmed_steps[0])
+        for extra in confirmed_steps[1:]:
+            steps.insert(1, extra)
+    elif history_steps:
         steps.insert(1, history_steps[0])
 
     if triage.get("severity") in HIGH_URGENCY:
@@ -133,7 +153,9 @@ def recommend_fix(
     # Confidence follows the root cause confidence
     root_confidence = float(root_cause.get("confidence_score") or 0.0)
     confidence = root_confidence * 0.85 if root_cause else 20.0
-    if history_steps:
+    if history_steps or confirmed_steps:
+        confidence += 5.0
+    if confirmed_steps:
         confidence += 5.0
     confidence = round(min(95.0, max(10.0, confidence)), 1)
 
@@ -141,7 +163,8 @@ def recommend_fix(
 
     reasoning = (
         f"Fix steps come from guidelines for '{category}', "
-        f"{len(history_steps)} historical resolution(s) and the "
+        f"{len(confirmed_steps)} team-confirmed fix(es), "
+        f"{len(history_steps)} other historical resolution(s) and the "
         f"{triage.get('severity', 'unknown')} severity rating."
     )
 

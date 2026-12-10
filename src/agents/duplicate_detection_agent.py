@@ -1,8 +1,10 @@
 from pydantic import BaseModel, Field
 
 from src.services.historical_retriever import search_similar_chunks
+from src.services.kb_growth import get_confirmed_fix
 
 DUPLICATE_THRESHOLD = 85.0
+CONFIRMED_FIX_MIN_SIMILARITY = 70.0
 RESOLVED_STATUSES = {"RESOLVED", "VERIFIED", "CLOSED"}
 
 RESOLUTION_TEMPLATES = {
@@ -41,6 +43,7 @@ class DuplicateMatch(BaseModel):
     resolution: str
     similarity_score: float = Field(ge=0, le=100)
     resolution_summary: str
+    confirmed_fix: str | None = None
 
 
 class DuplicateDetectionResult(BaseModel):
@@ -103,20 +106,29 @@ def detect_duplicates(
         reverse=True
     )[:top_k]
 
-    matches = [
-        DuplicateMatch(
-            bug_id=hit["bug_id"],
-            title=hit["summary"],
-            component=hit["component"],
-            status=hit["status"],
-            resolution=hit["resolution"],
-            similarity_score=hit["similarity"],
-            resolution_summary=build_resolution_summary(
-                hit["status"], hit["resolution"], hit["component"]
+    matches = []
+    for hit in ranked:
+        summary = build_resolution_summary(
+            hit["status"], hit["resolution"], hit["component"]
+        )
+        confirmed_fix = None
+        if hit["similarity"] >= CONFIRMED_FIX_MIN_SIMILARITY:
+            confirmed_fix = get_confirmed_fix(hit["bug_id"])
+        if confirmed_fix:
+            summary = f"Confirmed fix: {confirmed_fix}"
+
+        matches.append(
+            DuplicateMatch(
+                bug_id=hit["bug_id"],
+                title=hit["summary"],
+                component=hit["component"],
+                status=hit["status"],
+                resolution=hit["resolution"],
+                similarity_score=hit["similarity"],
+                resolution_summary=summary,
+                confirmed_fix=confirmed_fix
             )
         )
-        for hit in ranked
-    ]
 
     top = matches[0]
     is_duplicate = top.similarity_score >= DUPLICATE_THRESHOLD
@@ -132,6 +144,9 @@ def detect_duplicates(
             f"({top.similarity_score}%), below the {DUPLICATE_THRESHOLD}% "
             f"duplicate threshold. Shown as related resolved issues."
         )
+
+    if any(m.confirmed_fix for m in matches):
+        reasoning += " At least one match has a team-confirmed fix."
 
     if not resolved_hits:
         reasoning += " No resolved matches were found, so open bugs are shown."

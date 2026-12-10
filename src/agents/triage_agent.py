@@ -1,4 +1,3 @@
-
 from pydantic import BaseModel, Field
 from typing import Literal
 
@@ -58,7 +57,15 @@ def classify_severity(text: str) -> str:
         "database unavailable",
         "connection refused",
         "connection timeout",
-        "server unavailable"
+        "server unavailable",
+        "crash",
+        "pool exhausted",
+        "cannot get a database connection",
+        "internal server error",
+        "500 error",
+        "unauthorized"
+        "out of memory",
+        "outofmemory"
     ]
 
     medium_keywords = [
@@ -127,6 +134,14 @@ def identify_component(text: str) -> str:
             "database", "sql", "query", "mongodb",
             "postgresql", "mysql"
         ],
+        # Checked before Authentication so "permission denied" on a file
+        # is not mistaken for a login/permission problem
+        "File System": [
+            "file not found", "no such file", "file upload",
+            "file access", "directory", "folder",
+            "permission denied", "read-only", "disk",
+            "export", "download"
+        ],
         "Authentication": [
             "login", "logout", "password",
             "authentication", "authorization",
@@ -134,21 +149,18 @@ def identify_component(text: str) -> str:
         ],
         "API": [
             "api", "endpoint", "http request",
-            "rest", "response code", "request failed"
+            "rest api", "restful", "response code", "request failed"
         ],
         "User Interface": [
-            "ui", "button", "screen", "layout",
-            "css", "alignment", "display"
+            "user interface", "gui", "button", "screen", "layout",
+            "css", "alignment", "display",
+            "page", "render", "chart", "dashboard",
+            "blank", "frontend", "browser", "avatar"
         ],
         "Network": [
             "network", "connection timeout",
             "connection refused", "dns",
             "socket", "connectivity"
-        ],
-        "File System": [
-            "file not found", "file upload",
-            "file access", "directory",
-            "permission denied"
         ]
     }
 

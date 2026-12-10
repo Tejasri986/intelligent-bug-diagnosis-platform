@@ -1,0 +1,122 @@
+[
+  {
+    "id": "TC01",
+    "type": "Database",
+    "format": "Python traceback",
+    "title": "Database connection pool exhausted during checkout",
+    "description": "Users see a 500 error when placing orders. The app cannot get a database connection after a traffic spike.",
+    "file_content": "Traceback (most recent call last):\n  File \"app/db/session.py\", line 42, in get_connection\n    conn = pool.getconn()\n  File \"/usr/lib/python3/psycopg2/pool.py\", line 98, in getconn\n    raise PoolError(\"connection pool exhausted\")\npsycopg2.pool.PoolError: connection pool exhausted",
+    "expected_component": "Database",
+    "expected_severity": "High",
+    "expected_exception": "psycopg2.pool.PoolError",
+    "expect_duplicate": false
+  },
+  {
+    "id": "TC02",
+    "type": "Null reference",
+    "format": "Java stack trace",
+    "title": "NullPointerException when loading user profile",
+    "description": "The profile page crashes for users who have not set an avatar. The service throws an exception and the page does not load.",
+    "file_content": "Exception in thread \"main\" java.lang.NullPointerException: Cannot invoke \"String.length()\" because \"avatarUrl\" is null\n\tat com.shop.profile.ProfileService.render(ProfileService.java:87)\n\tat com.shop.profile.ProfileController.show(ProfileController.java:34)\n\tat sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)",
+    "expected_component": "User Interface",
+    "expected_severity": "High",
+    "expected_exception": "java.lang.NullPointerException",
+    "expect_duplicate": false
+  },
+  {
+    "id": "TC03",
+    "type": "UI rendering",
+    "format": "JavaScript error",
+    "title": "Dashboard chart does not render on Safari",
+    "description": "The sales chart area is blank on Safari 17. Other browsers show it correctly.",
+    "file_content": "Uncaught TypeError: Cannot read properties of undefined (reading 'getContext')\n    at renderChart (dashboard.js:152:31)\n    at HTMLDocument.<anonymous> (dashboard.js:210:5)",
+    "expected_component": "User Interface",
+    "expected_severity": "Medium",
+    "expected_exception": "TypeError",
+    "expect_duplicate": false
+  },
+  {
+    "id": "TC04",
+    "type": "Authentication",
+    "format": "C# exception",
+    "title": "Users logged out unexpectedly after token refresh",
+    "description": "Session tokens expire early and users are asked to log in again every few minutes. The refresh request returns 401.",
+    "file_content": "System.UnauthorizedAccessException: Refresh token is invalid or expired.\n   at Auth.TokenService.Refresh(String token) in C:\\src\\Auth\\TokenService.cs:line 64\n   at Auth.SessionMiddleware.Invoke(HttpContext context) in C:\\src\\Auth\\SessionMiddleware.cs:line 29",
+    "expected_component": "Authentication",
+    "expected_severity": "High",
+    "expected_exception": "System.UnauthorizedAccessException",
+    "expect_duplicate": false
+  },
+  {
+    "id": "TC05",
+    "type": "File system",
+    "format": "Go panic",
+    "title": "Report export fails when output folder is read-only",
+    "description": "Exporting a monthly report fails silently and the user gets an empty file. Happens on shared network drives.",
+    "file_content": "panic: open /mnt/reports/march.pdf: permission denied\n\ngoroutine 1 [running]:\nmain.exportReport(0xc000012345)\n\t/app/export/writer.go:73 +0x1a4\nmain.main()\n\t/app/main.go:21 +0x65",
+    "expected_component": "File System",
+    "expected_severity": "Medium",
+    "expected_exception": "panic",
+    "expect_duplicate": false
+  },
+  {
+    "id": "TC06",
+    "type": "Performance",
+    "format": "Plain log, no stack trace",
+    "title": "Search page takes over 30 seconds to respond",
+    "description": "Search requests time out for large result sets. The server log shows slow queries but no exception is thrown.",
+    "file_content": "2026-12-05 10:14:22 WARN  SearchService - query took 31872 ms for term='invoice'\n2026-12-05 10:14:22 WARN  SearchService - gateway timeout returned to client",
+    "expected_component": "Database",
+    "expected_severity": "Medium",
+    "expected_exception": "",
+    "expect_duplicate": false
+  },
+  {
+    "id": "TC07",
+    "type": "Database",
+    "format": "Python traceback",
+    "title": "Database connection error",
+    "description": "Database connection error when users try to log in.",
+    "file_content": "ConnectionError: could not connect to server: Connection refused\n  File \"app/db.py\", line 18, in connect",
+    "expected_component": "Database",
+    "expected_severity": "High",
+    "expected_exception": "ConnectionError",
+    "expect_duplicate": true
+  },
+  {
+    "id": "TC08",
+    "type": "Crash",
+    "format": "Python traceback",
+    "title": "Application crashes while calculating average marks",
+    "description": "The app crashes with a division by zero when a class has no students.",
+    "file_content": "Traceback (most recent call last):\n  File \"marks.py\", line 25, in average\n    return total / count\nZeroDivisionError: division by zero",
+    "expected_component": "Unknown",
+    "expected_severity": "High",
+    "expected_exception": "ZeroDivisionError",
+    "expect_duplicate": false
+  },
+  {
+    "id": "TC09",
+    "type": "Network",
+    "format": "JavaScript error",
+    "title": "Live notifications stop arriving after network switch",
+    "description": "Websocket disconnects when the user moves from WiFi to mobile data and never reconnects.",
+    "file_content": "WebSocket connection to 'wss://app.example.com/ws' failed: Connection reset\n    at WebSocketClient.onerror (socket.js:48:11)",
+    "expected_component": "User Interface",
+    "expected_severity": "Medium",
+    "expected_exception": "",
+    "expect_duplicate": false
+  },
+  {
+    "id": "TC10",
+    "type": "Edge case",
+    "format": "Minimal report, no logs",
+    "title": "App feels broken",
+    "description": "Something is wrong with the app today.",
+    "file_content": "",
+    "expected_component": "Unknown",
+    "expected_severity": "Low",
+    "expected_exception": "",
+    "expect_duplicate": false
+  }
+]
