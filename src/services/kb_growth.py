@@ -1,10 +1,10 @@
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from src.services.historical_retriever import embed_text
 
 import chromadb
-from sentence_transformers import SentenceTransformer
-
+from src.services.historical_retriever import embed_text
 # Same location/collection/model the existing retriever uses
 VECTOR_DB_PATH = "datasets/vector_db"
 COLLECTION_NAME = "mozilla_bug_reports"
@@ -60,7 +60,7 @@ def add_resolved_bug(report_id, confirmed_fix):
     )
 
     kb_id = f"user_{report_id}"
-    embedding = _get_model().encode(document).tolist()
+    embedding = embed_text(document)
     metadata = {
         "bug_id": report_id,
         "component": component,

@@ -2,17 +2,22 @@ from functools import lru_cache
 from pathlib import Path
 
 import chromadb
-from sentence_transformers import SentenceTransformer
+from fastembed import TextEmbedding
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 VECTOR_DB_PATH = BASE_DIR / "datasets" / "vector_db"
 COLLECTION_NAME = "mozilla_bug_reports"
-EMBEDDING_MODEL = "all-MiniLM-L6-v2"
+EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 
 @lru_cache(maxsize=1)
-def _get_model() -> SentenceTransformer:
-    return SentenceTransformer(EMBEDDING_MODEL)
+def _get_model() -> TextEmbedding:
+    return TextEmbedding(model_name=EMBEDDING_MODEL)
+
+
+def embed_text(text: str) -> list[float]:
+    # fastembed returns a generator of numpy arrays; take the first one
+    return next(iter(_get_model().embed([text]))).tolist()
 
 
 @lru_cache(maxsize=1)
@@ -31,7 +36,7 @@ def search_similar_chunks(query_text: str, n_results: int = 10) -> list[dict]:
     if not query_text or not query_text.strip():
         return []
 
-    embedding = _get_model().encode(query_text).tolist()
+    embedding = embed_text(query_text)
     results = _get_collection().query(
         query_embeddings=[embedding],
         n_results=n_results
