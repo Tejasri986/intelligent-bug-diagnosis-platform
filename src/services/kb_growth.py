@@ -1,7 +1,7 @@
 
-import json
 from datetime import datetime, timezone
 from pathlib import Path
+from src.services.submission_store import get_report, save_report
 
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -11,7 +11,6 @@ VECTOR_DB_PATH = BASE_DIR / "datasets" / "vector_db"
 COLLECTION_NAME = "mozilla_bug_reports"
 MODEL_NAME = "all-MiniLM-L6-v2"
 
-SUBMISSIONS_DIR = BASE_DIR / "datasets" / "submissions"
 
 
 _model = None
@@ -63,13 +62,9 @@ def add_resolved_bug(report_id, confirmed_fix):
             "Confirmed fix must be 2000 characters or fewer."
         )
 
-    path = SUBMISSIONS_DIR / f"{report_id}.json"
-
-    if not path.exists():
+    sub = get_report(report_id)
+    if sub is None:
         raise LookupError("Report not found.")
-
-    with open(path, "r", encoding="utf-8") as f:
-        sub = json.load(f)
 
     title = (sub.get("title") or "").strip()
     description = (sub.get("description") or "").strip()[:1500]
@@ -118,13 +113,7 @@ def add_resolved_bug(report_id, confirmed_fix):
         "added_to_kb": True,
     }
 
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(
-            sub,
-            f,
-            indent=2,
-            ensure_ascii=False
-        )
+    save_report(sub)
 
     return {
         "message": "Bug resolved and added to the knowledge base.",

@@ -1,8 +1,5 @@
-import json
 from collections import Counter, defaultdict
-from pathlib import Path
-
-SUBMISSIONS_DIR = Path(__file__).resolve().parents[2] / "datasets" / "submissions"
+from src.services.submission_store import load_reports
 
 THEME_KEYWORDS = {
     "Null / Undefined Reference": ["nullpointer", "null pointer", "nonetype", "undefined", "is null", "cannot read propert"],
@@ -20,17 +17,7 @@ THEME_KEYWORDS = {
 
 
 def _load_submissions():
-    submissions = []
-    if not SUBMISSIONS_DIR.exists():
-        return submissions
-    for path in SUBMISSIONS_DIR.glob("*.json"):
-        try:
-            with open(path, "r", encoding="utf-8") as f:
-                submissions.append(json.load(f))
-        except Exception:
-            continue
-    return submissions
-
+    return load_reports()
 
 def _detect_themes(text):
     text = text.lower()

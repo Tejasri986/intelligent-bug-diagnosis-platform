@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 
 from src.services.kb_growth import add_resolved_bug, get_kb_stats
 from src.services.pattern_analytics import analyze_patterns
+from src.services.submission_store import save_report
 
 from src.agents import (
     run_triage,
@@ -17,16 +18,12 @@ from src.agents import (
     recommend_fix
 )
 
-import json
 import uuid
 
 
 # Project paths
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
-STORAGE_DIR = BASE_DIR / "datasets" / "submissions"
-
-STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 
 # FastAPI application
@@ -237,16 +234,14 @@ async def submit_bug_report(
 
     report["analysis"] = analysis_result
 
-    # Save report locally
-    output_file = STORAGE_DIR / f"{report_id}.json"
-
-    with output_file.open("w", encoding="utf-8") as f:
-        json.dump(
-            report,
-            f,
-            indent=4,
-            ensure_ascii=False
-        )
+    # Persist the complete report in Supabase (or local JSON for local development).
+    try:
+        save_report(report)
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Report analysis completed, but saving failed: {exc}"
+        ) from exc
 
     return {
         "message": "Bug report submitted successfully",
