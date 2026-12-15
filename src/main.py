@@ -1,12 +1,14 @@
-from fastapi import HTTPException
-from pydantic import BaseModel
-from src.services.kb_growth import add_resolved_bug, get_kb_stats
-from src.services.pattern_analytics import analyze_patterns
+
 from fastapi import FastAPI, Form, File, UploadFile, HTTPException
+from pydantic import BaseModel
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from datetime import datetime, timezone
+
+from src.services.kb_growth import add_resolved_bug, get_kb_stats
+from src.services.pattern_analytics import analyze_patterns
+
 from src.agents import (
     run_triage,
     analyze_logs,
@@ -14,7 +16,7 @@ from src.agents import (
     analyze_root_cause,
     recommend_fix
 )
-from src.services.historical_retriever import search_similar_chunks
+
 import json
 import uuid
 
@@ -24,7 +26,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
 STORAGE_DIR = BASE_DIR / "datasets" / "submissions"
 
-# Create storage directory if it does not exist
 STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 
@@ -48,15 +49,6 @@ MAX_FILE_SIZE = 1 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".txt", ".log", ".json"}
 
 
-# Load the embedding model and vector database once at startup
-@app.on_event("startup")
-def warm_up_retrieval():
-    try:
-        search_similar_chunks("warm up", n_results=1)
-    except Exception:
-        pass
-
-
 # Dashboard route
 @app.get("/")
 def home():
@@ -64,7 +56,6 @@ def home():
 
 
 # Agent orchestration
-
 def run_bug_analysis(
     report_id: str,
     title: str,
@@ -97,9 +88,10 @@ def run_bug_analysis(
     except Exception:
         result["errors"].append("Log Analysis Agent failed during analysis.")
 
-    # Short text used for semantic search (title, description, error message)
+    # Short text used for semantic search
     log_data = result["log_analysis"] or {}
     retrieval_text = f"{title}\n{description}"
+
     if log_data.get("error_message"):
         retrieval_text += f"\n{log_data['error_message']}"
 
@@ -139,9 +131,12 @@ def run_bug_analysis(
 
     return result
 
+
 @app.get("/analytics")
 def get_analytics():
     return analyze_patterns()
+
+
 class ResolveRequest(BaseModel):
     report_id: str
     confirmed_fix: str
@@ -253,7 +248,6 @@ async def submit_bug_report(
             ensure_ascii=False
         )
 
-    # Return analysis response to the API client
     return {
         "message": "Bug report submitted successfully",
         "report_id": report_id,
