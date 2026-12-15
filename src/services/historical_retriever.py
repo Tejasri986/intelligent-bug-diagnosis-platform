@@ -12,7 +12,7 @@ EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 @lru_cache(maxsize=1)
 def _get_model() -> TextEmbedding:
-    return TextEmbedding(model_name=EMBEDDING_MODEL)
+        return TextEmbedding(model_name=EMBEDDING_MODEL, threads=1)
 
 
 def embed_text(text: str) -> list[float]:
