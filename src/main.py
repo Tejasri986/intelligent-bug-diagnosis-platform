@@ -94,11 +94,30 @@ def run_bug_analysis(
 
     # 3. Duplicate Detection Agent
     try:
-        duplicate_result = detect_duplicates(report_id, retrieval_text)
-        result["duplicates"] = duplicate_result.model_dump()
-    except Exception:
+        duplicate_result = detect_duplicates(
+            report_id,
+            retrieval_text
+        )
+
+        if duplicate_result is not None:
+            result["duplicates"] = (
+                duplicate_result.model_dump()
+                if hasattr(duplicate_result, "model_dump")
+                else duplicate_result
+            )
+        else:
+            raise ValueError(
+                "Duplicate Detection returned None"
+            )
+
+    except Exception as exc:
+        print(
+            f"Duplicate Detection Agent Error: {exc!r}",
+            flush=True
+        )
+        result["duplicates"] = None
         result["errors"].append(
-            "Duplicate Detection Agent failed during analysis."
+            f"Duplicate Detection Agent failed: {type(exc).__name__}: {exc}"
         )
 
     # 4. Root Cause Agent
