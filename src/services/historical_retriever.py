@@ -12,15 +12,12 @@ EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 
 @lru_cache(maxsize=1)
 def _get_model():
-    # Load the model only when semantic search is required
     from sentence_transformers import SentenceTransformer
-
     return SentenceTransformer(EMBEDDING_MODEL)
 
 
 @lru_cache(maxsize=1)
 def _get_collection():
-    # Load ChromaDB only when required
     import chromadb
 
     client = chromadb.PersistentClient(
@@ -33,8 +30,6 @@ def _get_collection():
 
 
 def distance_to_similarity(distance: float) -> float:
-    # Chroma default is squared L2 distance
-    # For normalized vectors, cosine similarity = 1 - distance / 2
     return round(
         max(0.0, min(100.0, (1 - distance / 2) * 100)),
         1
@@ -49,22 +44,43 @@ def search_similar_chunks(
     if not query_text or not query_text.strip():
         return []
 
+    collection = _get_collection()
+
+    # Check how many records actually exist
+    total_records = collection.count()
+
+    if total_records == 0:
+        return []
+
+    # Never request more records than available
+    n_results = min(n_results, total_records)
+
+    # Generate query embedding
     embedding = _get_model().encode(query_text).tolist()
 
-    results = _get_collection().query(
+    # Search historical bug reports
+    results = collection.query(
         query_embeddings=[embedding],
-        n_results=n_results
+        n_results=n_results,
+        include=["documents", "metadatas", "distances"]
     )
 
     hits = []
 
-    for chunk_id, document, metadata, distance in zip(
-        results["ids"][0],
-        results["documents"][0],
-        results["metadatas"][0],
-        results["distances"][0]
-    ):
+    ids = results.get("ids") or [[]]
+    documents = results.get("documents") or [[]]
+    metadatas = results.get("metadatas") or [[]]
+    distances = results.get("distances") or [[]]
 
+    if not ids or not ids[0]:
+        return []
+
+    for chunk_id, document, metadata, distance in zip(
+        ids[0],
+        documents[0],
+        metadatas[0],
+        distances[0]
+    ):
         metadata = metadata or {}
 
         hits.append({
@@ -74,7 +90,7 @@ def search_similar_chunks(
             "status": metadata.get("status", ""),
             "resolution": metadata.get("resolution", ""),
             "component": metadata.get("component", ""),
-            "text": document,
+            "text": document or "",
             "similarity": distance_to_similarity(distance)
         })
 
