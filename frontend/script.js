@@ -391,6 +391,11 @@ function displayAnalysis(analysis, reportId) {
     }
 
     analysisResults.style.display = "block";
+    window.latestAgentAnalysis = analysis;
+    console.log("DUPLICATE DEBUG:", analysis.duplicates);
+    window.dispatchEvent(new CustomEvent("bugAnalysisUpdated", {
+        detail: analysis
+}));
 
     const triage = analysis.triage || {};
     const logs = analysis.log_analysis || {};
@@ -543,3 +548,406 @@ bugForm.addEventListener("submit", async function(event) {
         submitButton.textContent = "Analyze bug report →";
     }
 });
+
+/* =====================================
+   CLICKABLE AI AGENT RESULTS
+===================================== */
+
+(function () {
+
+    const cards = document.querySelectorAll(".agent-card[data-agent]");
+    const panel = document.getElementById("agentDetailPanel");
+    const title = document.getElementById("agentDetailTitle");
+    const status = document.getElementById("agentDetailStatus");
+    const body = document.getElementById("agentDetailBody");
+
+    if (!cards.length || !panel || !title || !status || !body) {
+        return;
+    }
+
+    const agentNames = {
+        triage: "Triage Agent",
+        log_analysis: "Log Analysis Agent",
+        duplicates: "Duplicate Detection Agent",
+        root_cause: "Root Cause Analysis Agent",
+        remediation: "Remediation Agent"
+    };
+
+    // Styling
+    const style = document.createElement("style");
+
+    style.textContent = `
+        .agent-card-clickable {
+            cursor: pointer;
+            transition: 0.25s ease;
+        }
+
+        .agent-card-clickable:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(100,80,230,0.15);
+        }
+
+        .agent-card-clickable.selected-agent {
+            border: 2px solid #7868ee;
+            box-shadow: 0 0 15px rgba(120,104,238,0.2);
+        }
+
+        .agent-detail-panel {
+            margin-top: 25px;
+            padding: 25px;
+            border: 1px solid rgba(120,104,238,0.3);
+            border-radius: 16px;
+            background: rgba(120,104,238,0.05);
+        }
+
+        .agent-detail-panel[hidden] {
+            display: none;
+        }
+
+        .agent-detail-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .agent-detail-body {
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+        }
+
+        .agent-output-grid {
+            display: grid;
+            grid-template-columns: repeat(
+                auto-fit,
+                minmax(180px, 1fr)
+            );
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        .agent-output-item {
+            padding: 15px;
+            border-radius: 10px;
+            background: rgba(120,104,238,0.08);
+        }
+
+        .agent-output-item small {
+            display: block;
+            color: #89849d;
+            margin-bottom: 5px;
+        }
+
+        .agent-output-section {
+            margin-top: 20px;
+        }
+
+        .agent-output-section h4 {
+            margin-bottom: 8px;
+        }
+
+        .agent-output-section p {
+            white-space: pre-wrap;
+        }
+    `;
+
+    document.head.appendChild(style);
+
+    // Safely display values
+    function addField(container, label, value) {
+
+        if (value === null ||
+            value === undefined ||
+            value === "") return;
+
+        const item = document.createElement("div");
+        item.className = "agent-output-item";
+
+        const heading = document.createElement("small");
+        heading.textContent = label;
+
+        const content = document.createElement("strong");
+
+        content.textContent =
+            typeof value === "object"
+                ? JSON.stringify(value, null, 2)
+                : String(value);
+
+        item.append(heading, content);
+        container.appendChild(item);
+    }
+
+    function addSection(container, heading, value) {
+
+        if (value === null ||
+            value === undefined ||
+            value === "") return;
+
+        const section = document.createElement("div");
+        section.className = "agent-output-section";
+
+        const h4 = document.createElement("h4");
+        h4.textContent = heading;
+
+        const p = document.createElement("p");
+
+        p.textContent = Array.isArray(value)
+            ? value.map(v => typeof v === "object"
+                ? JSON.stringify(v)
+                : String(v)).join("\n")
+            : typeof value === "object"
+                ? JSON.stringify(value, null, 2)
+                : String(value);
+
+        section.append(h4, p);
+        container.appendChild(section);
+    }
+
+    function addList(container, heading, items) {
+
+        if (!Array.isArray(items) || !items.length) return;
+
+        const section = document.createElement("div");
+        section.className = "agent-output-section";
+
+        const h4 = document.createElement("h4");
+        h4.textContent = heading;
+
+        const list = document.createElement("ul");
+
+        items.forEach(item => {
+            const li = document.createElement("li");
+
+            li.textContent = typeof item === "object"
+                ? JSON.stringify(item)
+                : String(item);
+
+            list.appendChild(li);
+        });
+
+        section.append(h4, list);
+        container.appendChild(section);
+    }
+
+    // Display selected agent result
+    function showAgent(agentKey, card) {
+
+        cards.forEach(c => {
+            c.classList.toggle("selected-agent", c === card);
+        });
+
+        panel.hidden = false;
+
+        title.textContent = agentNames[agentKey];
+
+        body.replaceChildren();
+
+        const analysis = window.latestAgentAnalysis;
+
+        if (!analysis) {
+            status.textContent = "Waiting for analysis";
+            body.textContent =
+                "Please submit a bug report first. Agent results will appear here.";
+            panel.scrollIntoView({
+                behavior: "smooth",
+                block: "nearest"
+            });
+            return;
+        }
+
+        const data = analysis[agentKey];
+
+        if (!data ||
+            (typeof data === "object" &&
+             !Array.isArray(data) &&
+             Object.keys(data).length === 0)) {
+
+            status.textContent = "No result returned";
+
+            body.textContent =
+                "The backend did not return a result for this agent.";
+
+            return;
+        }
+
+        status.textContent = "Analysis result available";
+
+        const grid = document.createElement("div");
+        grid.className = "agent-output-grid";
+
+        // AGENT 01: TRIAGE
+        if (agentKey === "triage") {
+
+            addField(grid, "Severity",
+                data.severity || data.bug_severity);
+
+            addField(grid, "Priority",
+                data.priority || data.bug_priority);
+
+            addField(grid, "Component",
+                data.affected_component || data.component);
+
+            addField(grid, "Confidence",
+                data.confidence_score || data.confidence);
+
+            body.appendChild(grid);
+
+            addSection(body, "Reasoning",
+                data.reasoning || data.explanation);
+
+        }
+
+        // AGENT 02: LOG ANALYSIS
+        else if (agentKey === "log_analysis") {
+
+            addField(grid, "Exception Type",
+                data.exception_type || data.error_type);
+
+            addField(grid, "Error Message",
+                data.error_message || data.message);
+
+            addField(grid, "Failure File",
+                data.failure_file || data.filename);
+
+            addField(grid, "Failure Method",
+                data.failure_method || data.method_name);
+
+            addField(grid, "Failure Line",
+                data.failure_line || data.line_number);
+
+            addField(grid, "Confidence",
+                data.confidence_score || data.confidence);
+
+            body.appendChild(grid);
+
+            addSection(body, "Analysis Reasoning",
+                data.reasoning || data.explanation);
+
+            addSection(body, "Stack Trace",
+                data.stack_trace || data.traceback ||
+                data.probable_code_path);
+
+        }
+
+        // AGENT 03: DUPLICATE DETECTION
+        else if (agentKey === "duplicates") {
+
+            addField(grid, "Potential Duplicate",
+                data.is_potential_duplicate === undefined
+                    ? "Not available"
+                    : data.is_potential_duplicate ? "Yes" : "No");
+
+            addField(grid, "Matches Found",
+                data.matches ? data.matches.length : 0);
+
+            body.appendChild(grid);
+
+            if (Array.isArray(data.matches)) {
+
+                data.matches.forEach((match, index) => {
+
+                    addSection(
+                        body,
+                        "Match " + (index + 1),
+                        match.title
+                    );
+
+                    const matchGrid =
+                        document.createElement("div");
+
+                    matchGrid.className = "agent-output-grid";
+
+                    addField(matchGrid, "Bug ID", match.bug_id);
+                    addField(matchGrid, "Similarity",
+                        match.similarity_score);
+                    addField(matchGrid, "Component",
+                        match.component);
+                    addField(matchGrid, "Resolution",
+                        match.resolution);
+
+                    body.appendChild(matchGrid);
+
+                });
+
+            }
+
+        }
+
+        // AGENT 04: ROOT CAUSE
+        else if (agentKey === "root_cause") {
+
+            addField(grid, "Category", data.category);
+
+            addField(grid, "Confidence",
+                data.confidence_score);
+
+            body.appendChild(grid);
+
+            addSection(body, "Root Cause Hypothesis",
+                data.hypothesis);
+
+            addList(body, "Supporting Evidence",
+                data.supporting_evidence);
+
+            addSection(body, "Reasoning",
+                data.reasoning);
+
+        }
+
+        // AGENT 05: REMEDIATION
+        else if (agentKey === "remediation") {
+
+            addField(grid, "Confidence",
+                data.confidence_score);
+
+            body.appendChild(grid);
+
+            addSection(body, "Recommended Fix",
+                data.summary);
+
+            addList(body, "Steps to Fix",
+                data.recommended_steps);
+
+            addList(body, "Best Practices",
+                data.best_practices);
+
+            addList(body, "Historical References",
+                data.historical_references);
+
+            addSection(body, "Reasoning",
+                data.reasoning);
+
+        }
+
+        if (!body.childElementCount) {
+            body.textContent = JSON.stringify(data, null, 2);
+        }
+
+        panel.scrollIntoView({
+            behavior: "smooth",
+            block: "nearest"
+        });
+    }
+
+    // Card click events
+    cards.forEach(card => {
+
+        card.addEventListener("click", () => {
+            showAgent(card.dataset.agent, card);
+        });
+
+        card.addEventListener("keydown", event => {
+
+            if (event.key === "Enter" ||
+                event.key === " ") {
+
+                event.preventDefault();
+
+                showAgent(card.dataset.agent, card);
+            }
+        });
+
+    });
+
+})();
